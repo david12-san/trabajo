@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Para Mi Universo</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #020208;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        /* Contenedor de la Bienvenida */
+        #pantalla-inicio {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            background: radial-gradient(circle, #0e0a2d 0%, #020208 100%);
+            transition: opacity 1.2s ease-in-out;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 30px;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.6);
+            animation: flotar 3s ease-in-out infinite;
+        }
+        .btn-amar {
+            padding: 18px 45px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(45deg, #ff007f, #7f00ff);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 0 25px rgba(255, 0, 127, 0.7);
+            transition: transform 0.2s, box-shadow 0.2s;
+            outline: none;
+        }
+        .btn-amar:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 35px rgba(127, 0, 255, 0.9);
+        }
+        /* Pantalla de la Galaxia */
+        #pantalla-galaxia {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 2s ease-in-out;
+        }
+        #pantalla-galaxia.activo {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        #mensaje-revelado {
+            position: absolute;
+            top: 8%;
+            width: 100%;
+            text-align: center;
+            color: white;
+            font-size: 2rem;
+            font-weight: bold;
+            text-shadow: 0 0 15px #ff007f, 0 0 30px #7f00ff;
+            z-index: 5;
+            pointer-events: none;
+            padding: 0 10px;
+        }
+        /* Palabras flotantes en 3D */
+        .palabra-flotante {
+            position: absolute;
+            color: rgba(255, 255, 255, 0.9);
+            font-weight: bold;
+            pointer-events: none;
+            white-space: nowrap;
+            text-shadow: 0 0 10px rgba(255,255,255,0.8), 0 0 20px currentColor;
+            font-size: 1.1rem;
+            transform: translate(-50%, -50%);
+            transition: opacity 0.3s;
+            will-change: transform, opacity;
+        }
+        @keyframes flotar {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-12px); }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+
+    <audio id="musica" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" preload="auto" crossorigin="anonymous"></audio>
+
+    <div id="pantalla-inicio">
+        <h1>Buenos días, mi amor ❤️</h1>
+        <button class="btn-amar" onclick="revelarUniverso()">¿Me amas?</button>
+    </div>
+
+    <div id="pantalla-galaxia">
+        <div id="mensaje-revelado">Lo sabía, eres mi galaxia ✨</div>
+        <div id="contenedor-3d"></div>
+        <div id="contenedor-palabras"></div>
+    </div>
+
+    <script>
+        // Nube masiva de palabras hermosas
+        const palabrasAmor = [
+            "Eres mi wellsy", "Hermosa", "Preciosa", "Te amo", "Mi universo", 
+            "Mi vida", "Mi lugar seguro", "Perfecta", "Mi reina", "Te adoro", 
+            "Siempre tú", "Mi felicidad", "Mi mundo", "Te amo muchísimo", "Eres mi todo",
+            "Cielo", "Mi persona favorita", "Te elegiría siempre", "Mi estrella", "Princesa",
+            "Mi luz", "Tú y yo", "Por siempre", "Amor de mi vida", "Mi sonrisa", 
+            "Increíble", "Mágica", "Única", "Mi complemento", "Afecto puro", 
+            "La más bella", "Me encantas", "Mi destino", "Mi paz", "Maravillosa"
+        ];
+
+        let escena, camara, render, controles, particulasGalaxia;
+        let datosPalabras = [];
+        let tiempo = 0;
+
+        function revelarUniverso() {
+            // Al hacer clic en el botón, el navegador registra la interacción del usuario y PERMITE reproducir el audio vía URL
+            const audio = document.getElementById('musica');
+            
+            // NOTA: Para cambiar la canción por "There's Nothing Holding Me Back" en producción online, 
+            // asegúrate de colocar una URL directa a un archivo .mp3 público (ej. en Firebase Storage o un VPS).
+            audio.play().catch(error => {
+                console.log("Audio play preventizado por el navegador:", error);
+            });
+
+            const inicio = document.getElementById('pantalla-inicio');
+            const galaxiaPantalla = document.getElementById('pantalla-galaxia');
+            
+            inicio.style.opacity = '0';
+            setTimeout(() => {
+                inicio.style.display = 'none';
+                galaxiaPantalla.classList.add('activo');
+                initThreeJS(); 
+            }, 1200);
+        }
+
+        function initThreeJS() {
+            const contenedor = document.getElementById('contenedor-3d');
+
+            escena = new THREE.Scene();
+            escena.fog = new THREE.FogExp2(0x020208, 0.012);
+
+            camara = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camara.position.set(0, 35, 60);
+
+            render = new THREE.WebGLRenderer({ antialias: true });
+            render.setSize(window.innerWidth, window.innerHeight);
+            render.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // Optimizado para pantallas móviles de alta densidad
+            contenedor.appendChild(render.domElement);
+
+            controles = new THREE.OrbitControls(camara, render.domElement);
+            controles.enableDamping = true;
+            controles.dampingFactor = 0.05;
+            controles.maxDistance = 120;
+            controles.minDistance = 20;
+
+            // Creación de la Galaxia que Bota Brillo (40,000 partículas para asegurar fluidez en celular)
+            const cantidadParticulas = 40000;
+            const geometria = new THREE.BufferGeometry();
+            const posiciones = new Float32Array(cantidadParticulas * 3);
+            const colores = new Float32Array(cantidadParticulas * 3);
+
+            const colorCentro = new THREE.Color('#ff00aa'); 
+            const colorMedio = new THREE.Color('#7f00ff');  
+            const colorAfuera = new THREE.Color('#00ffff'); 
+
+            const brazos = 5;
+            const radioMaximo = 40;
+
+            for (let i = 0; i < cantidadParticulas; i++) {
+                const i3 = i * 3;
+                const radio = Math.random() * radioMaximo;
+                
+                const anguloBrazo = ((i % brazos) / brazos) * Math.PI * 2;
+                const dispersion = (radioMaximo - radio) * 0.15; 
+                const angulo = anguloBrazo + (radio * 0.18) + (Math.random() - 0.5) * dispersion;
+
+                const alturaY = (Math.pow(Math.random(), 2) * (Math.random() < 0.5 ? 1 : -1) * (radioMaximo - radio) * 0.15);
+
+                posiciones[i3]     = Math.cos(angulo) * radio;
+                posiciones[i3 + 1] = alturaY;
+                posiciones[i3 + 2] = Math.sin(angulo) * radio;
+
+                let colorMezclado;
+                if (radio < radioMaximo * 0.3) {
+                    colorMezclado = colorCentro.clone().lerp(colorMedio, radio / (radioMaximo * 0.3));
+                } else {
+                    colorMezclado = colorMedio.clone().lerp(colorAfuera, (radio - radioMaximo * 0.3) / (radioMaximo * 0.7));
+                }
+
+                colores[i3]     = colorMezclado.r;
+                colores[i3 + 1] = colorMezclado.g;
+                colores[i3 + 2] = colorMezclado.b;
+            }
+
+            geometria.setAttribute('position', new THREE.BufferAttribute(posiciones, 3));
+            geometria.setAttribute('color', new THREE.BufferAttribute(colores, 3));
+
+            const materialParticulas = new THREE.PointsMaterial({
+                size: 0.38,
+                sizeAttenuation: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+                vertexColors: true,
+                map: crearTexturaBrillo(),
+                transparent: true
+            });
+
+            particulasGalaxia = new THREE.Points(geometria, materialParticulas);
+            escena.add(particulasGalaxia);
+
+            const contenedorPalabras = document.getElementById('contenedor-palabras');
+            const coloresPalabras = ['#ff00bb', '#00f6ff', '#b400ff', '#ffffff', '#ff66cc', '#66ffff'];
+
+            palabrasAmor.forEach((texto, index) => {
+                const el = document.createElement('div');
+                el.className = 'palabra-flotante';
+                el.innerText = texto;
+                el.style.color = coloresPalabras[index % coloresPalabras.length];
+                contenedorPalabras.appendChild(el);
+
+                const angulo = (index / palabrasAmor.length) * Math.PI * 2 + Math.random();
+                const radioPalabra = 18 + Math.random() * 22; 
+                const alturaRandom = (Math.random() - 0.5) * 15;
+                
+                datosPalabras.push({
+                    elemento: el,
+                    pos3D: new THREE.Vector3(
+                        Math.cos(angulo) * radioPalabra,
+                        alturaRandom,
+                        Math.sin(angulo) * radioPalabra
+                    ),
+                    velocidadOndulacion: 1 + Math.random() * 1.5,
+                    fase: Math.random() * 100
+                });
+            });
+
+            animar();
+            window.addEventListener('resize', onWindowResize, false);
+        }
+
+        function crearTexturaBrillo() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 32;
+            canvas.height = 32;
+            const ctx = canvas.getContext('2d');
+            const gradiente = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+            gradiente.addColorStop(0, 'rgba(255,255,255,1)');
+            gradiente.addColorStop(0.2, 'rgba(255,180,255,0.8)');
+            gradiente.addColorStop(0.5, 'rgba(100,200,255,0.3)');
+            gradiente.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = gradiente;
+            ctx.fillRect(0, 0, 32, 32);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function animar() {
+            requestAnimationFrame(animar);
+            tiempo += 0.01;
+
+            if (particulasGalaxia) {
+                particulasGalaxia.rotation.y += 0.002;
+                particulasGalaxia.material.size = 0.38 + Math.sin(tiempo * 3) * 0.06;
+            }
+
+            controles.update();
+
+            const wp = new THREE.Vector3();
+            datosPalabras.forEach(p => {
+                wp.copy(p.pos3D);
+                wp.applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.002);
+                
+                wp.y += Math.sin(tiempo * p.velocidadOndulacion + p.fase) * 0.025;
+                p.pos3D.copy(wp); 
+
+                let vector = p.pos3D.clone();
+                vector.project(camara);
+
+                if (vector.z > 1) {
+                    p.elemento.style.opacity = 0;
+                } else {
+                    const distanciaCamara = camara.position.distanceTo(p.pos3D);
+                    let opacidadFinal = 1 - (distanciaCamara / 110);
+                    if (opacidadFinal < 0) opacidadFinal = 0;
+                    if (opacidadFinal > 0.85) opacidadFinal = 0.85;
+                    
+                    p.elemento.style.opacity = opacidadFinal;
+
+                    const x = (vector.x * .5 + .5) * window.innerWidth;
+                    const y = (-(vector.y * .5) + .5) * window.innerHeight;
+                    
+                    const escala = Math.max(0.4, 1.4 - (distanciaCamara / 60));
+                    
+                    p.elemento.style.transform = `translate(-50%, -50%) scale(${escala})`;
+                    p.elemento.style.left = `${x}px`;
+                    p.elemento.style.top = `${y}px`;
+                }
+            });
+
+            render.render(escena, camara);
+        }
+
+        function onWindowResize() {
+            camara.aspect = window.innerWidth / window.innerHeight;
+            camara.updateProjectionMatrix();
+            render.setSize(window.innerWidth, window.innerHeight);
+        }
+    </script>
+</body>
+</html>
